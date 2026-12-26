@@ -1,0 +1,9 @@
+[
+  {
+    "uid": "urn:uuid:4e4e705b-c3d7-42ca-a411-e73e31f2a7e1",
+    "updateDate": "2026-12-26T14:02:32Z",
+    "titleText": "Morning Intelligence Briefing - connection test",
+    "mainText": "Welcome to your Morning Intelligence Briefing. This is a connection test, not today's news. If you can hear this message on your Echo, Alexa has successfully received the test feed. Future updates will highlight important public developments in technology, cybersecurity, banking, regulation, and world news.",
+    "redirectionUrl": "https://github.com/yeralegna-git/daily-briefing-feed"
+  }
+]
