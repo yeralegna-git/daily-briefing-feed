@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#15272b">
+<title>Morning Intelligence Briefing — TV</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#15272b;color:#f3f1e9;font-family:Arial,Helvetica,sans-serif}body{padding:4vh 5vw}main{max-width:1760px;margin:auto}header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;border-bottom:1px solid #647777;padding-bottom:2.5vh}.brand{font-size:21px;font-size:clamp(17px,2vw,29px);letter-spacing:.065em;font-weight:600;color:#b8d7d2}.date{font-size:20px;font-size:clamp(16px,1.7vw,25px);color:#d3ddd7}h1{margin:3vh 0 1.5vh;font:normal 44px Georgia,serif;font-size:clamp(30px,4.4vw,74px);letter-spacing:-.025em}.panel{background:#21383b;border-left:5px solid #a5c9c0;border-radius:7px;min-height:48vh;padding:3.4vh 3.5vw;display:flex;flex-direction:column;justify-content:center}.progress{margin:0 0 1.8vh;color:#b8d7d2;font-size:19px;font-size:clamp(14px,1.7vw,24px);letter-spacing:.08em;text-transform:uppercase}#story{margin:0;max-width:1600px;line-height:1.48;font-size:30px;font-size:clamp(22px,2.65vw,48px);overflow-wrap:break-word}#story.long{font-size:25px;font-size:clamp(20px,2.15vw,38px)}.controls{display:flex;flex-wrap:wrap;gap:13px;margin-top:2.4vh}button{border:1px solid #77938f;border-radius:6px;background:#243d40;color:#f3f1e9;padding:14px 24px;font-size:18px;font-size:clamp(16px,1.6vw,25px);font-weight:600;cursor:pointer;font-family:inherit}button.primary{background:#d7e7df;color:#172d2c;border-color:#d7e7df}button:focus,button:hover{outline:3px solid #f6d38e;outline-offset:4px}button:disabled{opacity:.38;cursor:default;outline:none}footer{margin-top:1.8vh;line-height:1.5;font-size:15px;font-size:clamp(13px,1.25vw,19px);color:#b6c6c2}#status{margin:0 0 5px}.track{height:4px;background:#395252;margin-top:2.3vh;border-radius:5px;overflow:hidden}#bar{height:100%;width:0;background:#b8d7d2;transition:width .25s}noscript{display:block;padding:24px;color:#f3f1e9}@media(max-width:640px){body{padding:24px 18px}.panel{min-height:45vh;padding:24px 20px}.controls{gap:10px}button{padding:12px 16px}h1{margin:22px 0 15px}#story{font-size:23px}.date{font-size:15px}footer{font-size:14px}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand">MORNING INTELLIGENCE</div><div id="date" class="date">Singapore time</div></header>
+<h1>Daily briefing</h1>
+<section class="panel" aria-label="Briefing" aria-live="polite">
+<p id="progress" class="progress">Loading briefing</p>
+<p id="story">Fetching the latest public news…</p>
+<div class="track" aria-hidden="true"><div id="bar"></div></div>
+</section>
+<nav class="controls" aria-label="Briefing controls">
+<button id="prev" disabled>Previous</button>
+<button id="next" class="primary" disabled>Next story</button>
+<button id="listen" disabled>Read aloud</button>
+<button id="stop" disabled>Stop audio</button>
+<button id="refresh">Refresh</button>
+</nav>
+<footer><p id="status" role="status">Connecting to the daily feed.</p><span>Public-news briefing · Same feed as Alexa · Refreshes while this page is open</span></footer>
+<noscript>This page needs JavaScript. Open briefing.json from the same website to read the latest briefing.</noscript>
+</main>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id);};
+var parts=[], index=0, uid='', speaking=false, speechToken=0, speechTimer=null, loaded=false, updated='';
+var supportsSpeech=!!(window.speechSynthesis && window.SpeechSynthesisUtterance);
+function setStatus(s){$('status').textContent=s;}
+function formatDate(s){var d=new Date(s);if(isNaN(d.getTime()))return 'Latest available briefing';try{return d.toLocaleString('en-SG',{timeZone:'Asia/Singapore',weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true})+' SGT';}catch(e){var p=new Date(d.getTime()+8*3600000);return p.toISOString().slice(0,10)+' '+p.toISOString().slice(11,16)+' SGT';}}
+function paint(){if(!parts.length)return;$('story').textContent=parts[index];$('story').className=parts[index].length>720?'long':'';$('progress').textContent='Story '+(index+1)+' of '+parts.length;$('bar').style.width=((index+1)/parts.length*100)+'%';$('prev').disabled=index===0;$('next').disabled=index===parts.length-1;$('listen').disabled=!supportsSpeech||speaking;$('stop').disabled=!speaking;}
+function stopSpeech(quiet){speechToken++;clearTimeout(speechTimer);speaking=false;if(supportsSpeech)window.speechSynthesis.cancel();paint();if(!quiet)setStatus('Audio stopped. Updated '+updated+'.');}
+function speakAt(i,token){if(token!==speechToken||!speaking)return;if(i>=parts.length){speaking=false;paint();setStatus('Briefing complete. Updated '+updated+'.');return;}index=i;paint();var u=new SpeechSynthesisUtterance(parts[i]);u.lang='en-GB';u.rate=0.92;u.onstart=function(){clearTimeout(speechTimer);setStatus('Reading story '+(i+1)+' of '+parts.length+'.');};u.onend=function(){clearTimeout(speechTimer);if(token===speechToken&&speaking)speakAt(i+1,token);};u.onerror=function(){if(token!==speechToken)return;stopSpeech(true);setStatus('Audio is unavailable in this browser. You can read the screen or use your Echo.');};speechTimer=setTimeout(function(){if(token===speechToken&&speaking){stopSpeech(true);setStatus('No voice responded. Read the screen or listen on your Echo.');}},8500);try{window.speechSynthesis.speak(u);}catch(e){stopSpeech(true);setStatus('Audio is unavailable in this browser.');}}
+function begin(){if(!supportsSpeech||!parts.length)return;stopSpeech(true);speaking=true;var token=++speechToken;paint();setStatus('Starting audio…');speakAt(index,token);}
+function move(n){if(index+n<0||index+n>=parts.length)return;stopSpeech(true);index+=n;paint();setStatus('Updated '+updated+'.');}
+function splitText(s){var a=s.split(/\n\s*\n/).map(function(p){return p.replace(/\s+/g,' ').trim();}).filter(Boolean);if(a.length>2&&/^good morning\b/i.test(a[0])&&a[0].length<220)a.shift();if(a.length>2&&/^that concludes\b/i.test(a[a.length-1])&&a[a.length-1].length<170)a.pop();if(a.length===1&&a[0].length>900){var chunks=[],sentences=a[0].match(/[^.!?]+(?:[.!?]+|$)/g)||a,chunk='';sentences.forEach(function(t){if(chunk.length+t.length>720&&chunk){chunks.push(chunk.trim());chunk='';}chunk+=t;});if(chunk.trim())chunks.push(chunk.trim());return chunks;}return a;}
+function load(manual){if(manual)setStatus('Refreshing latest briefing…');var xhr=new XMLHttpRequest();xhr.open('GET','briefing.json?fresh='+Date.now(),true);xhr.timeout=12000;xhr.onload=function(){try{if(xhr.status<200||xhr.status>=300)throw Error('Feed not available');var feed=JSON.parse(xhr.responseText);if(!Array.isArray(feed)||!feed.length)throw Error('Empty feed');var item=feed[0],newParts=splitText(String(item.mainText||''));if(!newParts.length)throw Error('Empty briefing');updated=formatDate(item.updateDate);$('date').textContent=updated;var newUid=String(item.uid||'')+'|'+String(item.updateDate||'');if(newUid!==uid||!loaded){stopSpeech(true);uid=newUid;parts=newParts;index=0;loaded=true;paint();}if(!speaking)setStatus('Updated '+updated+'. '+(supportsSpeech?'Select Read aloud to listen.':'TV browser audio unavailable; use your Echo or read the screen.'));}catch(e){fail();}};xhr.onerror=fail;xhr.ontimeout=fail;xhr.send();function fail(){if(loaded)setStatus('Refresh failed. Showing last loaded briefing. Try Refresh again.');else{$('progress').textContent='Unable to load';$('story').textContent='Check your internet connection, then select Refresh.';setStatus('The news feed could not be reached.');}}}
+$('prev').onclick=function(){move(-1);};$('next').onclick=function(){move(1);};$('listen').onclick=begin;$('stop').onclick=function(){stopSpeech(false);};$('refresh').onclick=function(){load(true);};document.addEventListener('keydown',function(e){if(e.target&&e.target.tagName==='BUTTON')return;if(e.key==='ArrowLeft'){move(-1);e.preventDefault();}else if(e.key==='ArrowRight'){move(1);e.preventDefault();}});window.addEventListener('pagehide',function(){stopSpeech(true);});document.addEventListener('visibilitychange',function(){if(!document.hidden)load(false);});load(false);setInterval(function(){load(false);},5*60*1000);
+})();
+</script>
+</body>
+</html>
